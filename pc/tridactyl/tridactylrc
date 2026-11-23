@@ -11,6 +11,8 @@
 set configversion 2.0
 set update.lastchecktime 1784993699863
 set newtab about:blank
+" order :open/:tabopen history completions by last visit (frequency | recent | frecency)
+set historysort frecency
 
 " ----------------------------------Binds
 bind <A-d> js tri.excmds.run_exstr("tabopen -b " + window.location.href)
@@ -27,6 +29,8 @@ bind gS fillcmdline gsearchm ,
 bind gvs tabopen moz-extension://1a52a344-8e15-4a81-98f7-fe8f569ebf8c/player.html
 bind ;gh hint -F e => { let u = e.href; if (u) { if (u.startsWith("https://github.com") && u.includes("/blob/")) { u = u.replace("https://github.com", "https://raw.githubusercontent.com").replace("/blob/", "/refs/heads/"); } tri.excmds.clipboard("yank", u); } }
 bind gy js -r yt_capture.js
+" hint text elements, copy the chosen one as markdown (links become [text](url))
+bind yp js -r md_yank.js
 bind qs source_quiet
 bind qw mktridactylrc -f
 bind gt fillcmdline gsmwin ,

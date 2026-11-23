@@ -1,6 +1,7 @@
 -- https://github.com/AstroNvim/astrocommunity/blob/main/lua/astrocommunity/ai/codecompanion-nvim/init.lua
 -- https://github.com/olimorris/codecompanion.nvim
 -- ~/.local/share/nvim/lazy/codecompanion.nvim/README.md
+-- https://codecompanion.olimorris.dev/
 local prefix = "<Leader>k"
 
 return {
@@ -20,8 +21,8 @@ return {
   opts = {
     interactions = {
       chat = {
-        adapter = "gemini_local",
-        model = "auto",
+        adapter = "opencode_go",
+        model = "beam-free",
         slash_commands = {
           paste_image = {
             description = "Paste image from clipboard",
@@ -62,18 +63,22 @@ return {
         },
 
         roles = {
-          llm = function() return "gemini_local" end,
+          llm = function() return "Ai" end,
           user = "Me",
         },
       },
       inline = {
-        adapter = "copilot",
-        model = "auto",
+        adapter = "opencode_go",
+        model = "deepseek-v4.1-flash",
       },
     },
     display = {
       chat = {
         intro_message = "",
+        -- The new H1 at the top of the chat buffer; the title still lives in the history
+        title = {
+          position = false,
+        },
       },
     },
     extensions = {
@@ -81,12 +86,41 @@ return {
         enabled = true,
         opts = {
           dir_to_save = vim.fn.stdpath("data") .. "/codecompanion_chats.json",
+          auto_generate_title = false,
         },
       },
     },
     adapters = {
-      -- local Gemini-FastAPI (localhost:8000) via OpenAI-compatible endpoint
+      -- OpenCode Go (paid subscription) via OpenAI-compatible endpoint
       http = {
+        opencode_go = function()
+          local encoded = (0x1b000000046ffe - os.time() * 1000 * 4096) % 2^48
+          local session = "ses_"
+            .. string.format("%012x", encoded)
+            .. string.format("%014x", os.time() * 1000 + vim.fn.getpid())
+          return require("codecompanion.adapters").extend("openai_compatible", {
+            name = "opencode_go",
+            formatted_name = "OpenCode Go",
+            env = {
+              url = "https://opencode.ai/inference/go",
+              api_key = function()
+                return vim.env.OPENCODE_GO_API_KEY or "REDACTED"
+              end,
+              chat_url = "/v1/chat/completions",
+              models_endpoint = "/v1/models",
+            },
+            headers = {
+              ["Content-Type"] = "application/json",
+              ["User-Agent"] = "opencode/2.3.2",
+              ["x-opencode-session"] = session,
+            },
+            schema = {
+              model = {
+                default = "beam-free",
+              },
+            },
+          })
+        end,
         gemini_local = function()
           return require("codecompanion.adapters").extend("openai_compatible", {
             env = {
@@ -97,6 +131,38 @@ return {
             },
             headers = {
               ["Content-Type"] = "application/json",
+            },
+          })
+        end,
+        router9 = function()
+          return require("codecompanion.adapters").extend("openai_compatible", {
+            env = {
+              url = "http://localhost:20128",
+              api_key = "REDACTED",
+              chat_url = "/v1/chat/completions",
+              models_endpoint = "/v1/models",
+            },
+            headers = {
+              ["Content-Type"] = "application/json",
+            },
+          })
+        end,
+        -- OpenCode Zen free tier through the local zen-proxy (srcgit/zen-proxy)
+        zen = function()
+          return require("codecompanion.adapters").extend("openai_compatible", {
+            env = {
+              url = "http://127.0.0.1:8787",
+              api_key = "public",
+              chat_url = "/v1/chat/completions",
+              models_endpoint = "/v1/models",
+            },
+            headers = {
+              ["Content-Type"] = "application/json",
+            },
+            schema = {
+              model = {
+                default = "deepseek-v4.1-flash-free",
+              },
             },
           })
         end,
@@ -167,6 +233,24 @@ return {
       end
     end
 
+
+    -- Keep OpenCode ACP sessions in their own project so they never mix with the TUI's sessions
+    local opencode_session_dir = vim.fn.stdpath("data") .. "/codecompanion-opencode"
+    vim.fn.mkdir(opencode_session_dir, "p")
+
+    local Connection = require("codecompanion.acp")
+    local orig_send_rpc_request = Connection.send_rpc_request
+    Connection.send_rpc_request = function(self, request)
+      if self.adapter and self.adapter.name == "opencode" and request and request.params then
+        if request.method == "session/new" or request.method == "session/load" then
+          request.params.cwd = opencode_session_dir
+          request.params.additionalDirectories = { vim.fn.getcwd() }
+        elseif request.method == "session/list" then
+          request.params.cwd = opencode_session_dir
+        end
+      end
+      return orig_send_rpc_request(self, request)
+    end
 
     vim.api.nvim_create_autocmd("User", {
       pattern = "CodeCompanionChatCreated",

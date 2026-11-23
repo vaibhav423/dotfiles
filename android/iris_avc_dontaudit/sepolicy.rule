@@ -1,0 +1,34 @@
+# Suppress AVC audit records that leak u:r:magisk:s0 to Iris.
+# APatch magiskpolicy syntax: source target class { permissions } (spaces).
+# Access is still enforced; only the audit record is suppressed.
+# Live apply:
+#   su -c '/data/adb/ap/bin/magiskpolicy --live --apply /data/local/tmp/iris_dontaudit.rule'
+# Persist at:
+#   /data/adb/modules/iris_avc_dontaudit/sepolicy.rule
+
+# app_zygote does the isolated-service / policy probing
+dontaudit app_zygote magisk dir { getattr read open search }
+dontaudit app_zygote magisk file { getattr read open map }
+dontaudit app_zygote magisk lnk_file { getattr read }
+dontaudit app_zygote magisk process { getattr ptrace sigchld }
+dontaudit app_zygote magisk unix_stream_socket { setopt connectto getattr read write }
+
+# main app domain (targetSdk 34 -> untrusted_app_34)
+dontaudit untrusted_app magisk dir { getattr read open search }
+dontaudit untrusted_app magisk file { getattr read open map }
+dontaudit untrusted_app magisk lnk_file { getattr read }
+dontaudit untrusted_app magisk process { getattr ptrace sigchld }
+dontaudit untrusted_app magisk unix_stream_socket { setopt connectto getattr read write }
+
+dontaudit untrusted_app_34 magisk dir { getattr read open search }
+dontaudit untrusted_app_34 magisk file { getattr read open map }
+dontaudit untrusted_app_34 magisk lnk_file { getattr read }
+dontaudit untrusted_app_34 magisk process { getattr ptrace sigchld }
+dontaudit untrusted_app_34 magisk unix_stream_socket { setopt connectto getattr read write }
+
+# isolated child of app_zygote, if the scanner runs there
+dontaudit isolated_app magisk dir { getattr read open search }
+dontaudit isolated_app magisk file { getattr read open map }
+dontaudit isolated_app magisk lnk_file { getattr read }
+dontaudit isolated_app magisk process { getattr ptrace sigchld }
+dontaudit isolated_app magisk unix_stream_socket { setopt connectto getattr read write }

@@ -1,0 +1,6 @@
+id=iris_avc_dontaudit
+name=Iris AVC dontaudit
+version=1.0
+versionCode=1
+author=local
+description=Suppress AVC audit records that leak u:r:magisk:s0 process contexts to in.irisbyyes.app
