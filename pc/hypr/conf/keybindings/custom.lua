@@ -144,7 +144,7 @@ hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(tmux .. " -c ~/Water/Fire/ nv
 hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd(tmux .. " -A -s nvim-scratch  -c ~/Water/Fire nvim ~/Water/Fire/notes/scratch.md"), { description = "Notes" })
 hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(tmux .. " -A -s keybinding nvim '/home/ixdire/.config/hypr/conf/keybindings/custom.lua'"), { description = "Open keybinding file" })
 hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd(term .. " --app-id dotfiles-floating nvim ~/Water/crap/scripts/git.log"), { description = "Git log" })
-hl.bind(mainMod .. " + F2", hl.dsp.exec_cmd("firefox --name=ai-browser -P hminimal2 --new-instance gemini.google.com"), { description = "Notes" })
+hl.bind(mainMod .. " + F2", hl.dsp.exec_cmd("firefox --name=ai-browser -P hminimal2 --new-instance gemini.google.com/u/1/"), { description = "Notes" })
 -- phone: bind = mainMod ALT, P, exec, ~/.config/ml4w/scripts/phone.sh >> ~/log
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("cd ~/Water/Fire && ~/Water/crap/scripts/notify.sh \"~/Water/crap/scripts/git.sh 2>&1 | tee ~/Water/crap/scripts/git.log\""), { description = "Git vault sync" })
 hl.bind(mainMod .. " + ALT + F4", hl.dsp.exec_cmd("systemctl poweroff"), { description = "Shutdown" })

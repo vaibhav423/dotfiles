@@ -86,6 +86,7 @@ return {
 
         -- buffer-local mapping to open today's daily note quickly
         vim.keymap.set("n", "<Leader>od", "<cmd>Daily<cr>", { desc = "Open daily note", buffer = bufnr })
+        vim.keymap.set("n", "<Leader>oy", "<cmd>LspYesterday<cr>", { desc = "Open daily note", buffer = bufnr })
       end
     end
 
