@@ -84,6 +84,35 @@ return {
       desc = "Clear cached encryption password",
     },
 
+    -- Convert ALL render-markdown virtual renders + treesitter conceals to plain
+    -- text: tables get box-drawing borders, **bold**→bold, `code`→code,
+    -- latex virtual lines become real lines, == highlights stripped, etc.
+    -- :MarkdownBake          → whole buffer
+    -- :'<,'>MarkdownBake     → selection only
+    MarkdownBake = {
+        function(opts)
+            local start_line = opts.line1 - 1
+            local end_line   = opts.line2
+            require("common.personal.markdown_bake").bake(nil, start_line, end_line)
+        end,
+        range = "%",
+        desc = "Bake all render-markdown renders + treesitter conceals to plain text",
+    },
+
+    -- Replace LaTeX formula nodes in the buffer (or visual selection) with
+    -- their utftex unicode output as plain text.
+    -- :LatexBake          → whole buffer
+    -- :'<,'>LatexBake     → selection only
+    LatexBake = {
+        function(opts)
+            local start_line = opts.line1 - 1  -- convert to 0-based
+            local end_line   = opts.line2       -- nvim_buf_get_lines end is exclusive
+            require("common.personal.latex_bake").bake(nil, start_line, end_line)
+        end,
+        range = "%",
+        desc = "Replace LaTeX formulas with utftex unicode (whole buffer or selection)",
+    },
+
     Jeerem = {
       function() require("common.personal.jeerem").insert() end,
       desc = "Insert/overwrite reminder on first line",

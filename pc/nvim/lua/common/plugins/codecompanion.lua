@@ -21,8 +21,8 @@ return {
   opts = {
     interactions = {
       chat = {
-        adapter = "opencode_go",
-        model = "beam-free",
+        adapter = "gemini_local",
+        model = "gemini-neon",
         slash_commands = {
           paste_image = {
             description = "Paste image from clipboard",
@@ -68,13 +68,18 @@ return {
         },
       },
       inline = {
-        adapter = "opencode_go",
-        model = "deepseek-v4.1-flash",
+        adapter = "gemini_local",
+        model = "gemini-carbon",
       },
     },
     display = {
       chat = {
+        fold_reasoning = false,
+        show_reasoning = false,
         intro_message = "",
+        icons = {
+          chat_fold = " ",
+        },
         -- The new H1 at the top of the chat buffer; the title still lives in the history
         title = {
           position = false,
@@ -104,7 +109,7 @@ return {
             env = {
               url = "https://opencode.ai/inference/go",
               api_key = function()
-                return vim.env.OPENCODE_GO_API_KEY or "REDACTED"
+                return vim.env.OPENCODE_GO_API_KEY
               end,
               chat_url = "/v1/chat/completions",
               models_endpoint = "/v1/models",
@@ -132,13 +137,21 @@ return {
             headers = {
               ["Content-Type"] = "application/json",
             },
+            schema = {
+              model = {
+                default = "gemini-carbon",
+              },
+            },
           })
         end,
         router9 = function()
           return require("codecompanion.adapters").extend("openai_compatible", {
             env = {
               url = "http://localhost:20128",
-              api_key = "REDACTED",
+              api_key = function()
+                return vim.env.ROUTER9_API_KEY
+              end
+,
               chat_url = "/v1/chat/completions",
               models_endpoint = "/v1/models",
             },
@@ -199,39 +212,40 @@ return {
     end
 
     -- Debug:save() only rewrites chat.messages, leaving a stale buffer and submit cursor behind
-    local debug = require("codecompanion.interactions.chat.debug")
-    local orig_save = debug.save
-    debug.save = function(self)
-      orig_save(self)
-      pcall(function()
-        local cc = require("codecompanion")
-        if cc.extensions and cc.extensions.history then
-          cc.extensions.history.save_chat(self.chat)
-        end
-      end)
-      if self.chat and self.chat.ui and self.chat.ui:is_visible() then
-        self.chat.ui:render(self.chat.buffer_context, self.chat.messages)
-        local header_row
-        pcall(function()
-          header_row = require("codecompanion.interactions.chat.parser").headers(self.chat)
-        end)
-        if header_row == nil then
-          local user_role = require("codecompanion.config").interactions.chat.roles.user
-          local lines = vim.api.nvim_buf_get_lines(self.chat.bufnr, 0, -1, false)
-          for i = #lines, 1, -1 do
-            if lines[i]:match("^##%s+" .. vim.pesc(user_role) .. "%s*$") then
-              header_row = i - 1
-              break
-            end
-          end
-        end
-        if header_row then
-          self.chat.header_line = header_row + 1
-        else
-          vim.notify("CodeCompanion debug save: could not locate last prompt", vim.log.levels.WARN)
-        end
-      end
-    end
+
+    -- local debug = require("codecompanion.interactions.chat.debug")
+    -- local orig_save = debug.save
+    -- debug.save = function(self)
+    --   orig_save(self)
+    --   pcall(function()
+    --     local cc = require("codecompanion")
+    --     if cc.extensions and cc.extensions.history then
+    --       cc.extensions.history.save_chat(self.chat)
+    --     end
+    --   end)
+    --   if self.chat and self.chat.ui and self.chat.ui:is_visible() then
+    --     self.chat.ui:render(self.chat.buffer_context, self.chat.messages)
+    --     local header_row
+    --     pcall(function()
+    --       header_row = require("codecompanion.interactions.chat.parser").headers(self.chat)
+    --     end)
+    --     if header_row == nil then
+    --       local user_role = require("codecompanion.config").interactions.chat.roles.user
+    --       local lines = vim.api.nvim_buf_get_lines(self.chat.bufnr, 0, -1, false)
+    --       for i = #lines, 1, -1 do
+    --         if lines[i]:match("^##%s+" .. vim.pesc(user_role) .. "%s*$") then
+    --           header_row = i - 1
+    --           break
+    --         end
+    --       end
+    --     end
+    --     if header_row then
+    --       self.chat.header_line = header_row + 1
+    --     else
+    --       vim.notify("CodeCompanion debug save: could not locate last prompt", vim.log.levels.WARN)
+    --     end
+    --   end
+    -- end
 
 
     -- Keep OpenCode ACP sessions in their own project so they never mix with the TUI's sessions
