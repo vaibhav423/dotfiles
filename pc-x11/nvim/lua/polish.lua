@@ -1,1 +1,1 @@
-../../../pc/nvim/lua/polish.lua
+../../../pc/config/nvim/lua/polish.lua

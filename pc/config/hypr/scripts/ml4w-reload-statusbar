@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Toggle/reload the Waybar statusbar.
+"$HOME/.config/waybar/launch.sh"

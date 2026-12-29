@@ -1,0 +1,5 @@
+#!/bin/sh
+# waypaper only recognises swww/hyprpaper/... as backends.
+# This system uses awww (the maintained swww fork) as its single daemon,
+# so route swww calls to awww.
+exec /usr/bin/awww "$@"

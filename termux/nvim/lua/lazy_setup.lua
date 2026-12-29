@@ -1,1 +1,1 @@
-../../../pc/nvim/lua/lazy_setup.lua
+../../../pc/config/nvim/lua/lazy_setup.lua

@@ -764,7 +764,7 @@ grep '^fire:' /data/local/tmp/archl/etc/passwd
 ```
 
 If `$0` is wrong, `/etc/passwd` field 7 for uid 1000 is wrong. `~/.config/zshrc` is a
-symlink into `~/Water/crap/dotfiles/chroot/zshrc/`.
+symlink into `~/grass/dotfiles/chroot/zshrc/`.
 
 ### `ls` inside works but env looks wrong
 

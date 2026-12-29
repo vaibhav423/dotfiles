@@ -1,1 +1,1 @@
-../../pc/zshrc/27-git.zsh
+../../pc/config/zshrc/27-git.zsh

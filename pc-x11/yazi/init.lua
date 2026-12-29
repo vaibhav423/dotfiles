@@ -1,1 +1,1 @@
-../../pc/yazi/init.lua
+../../pc/config/yazi/init.lua

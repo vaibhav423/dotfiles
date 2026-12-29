@@ -1,1 +1,1 @@
-../../pc/nvim/init.lua
+../../pc/config/nvim/init.lua
