@@ -1,0 +1,21 @@
+[Unit]
+Description=Aria2c download manager
+After=network.target network.service
+
+[Service]
+# aria2 hard-exits with "Failed to open the file .../aria2.session" when
+# input-file points at a ZERO-BYTE file. aria2 truncates the session file to 0
+# on a clean shutdown with an empty queue, so guarantee it is non-empty first.
+ExecStartPre=/bin/sh -c 'test -s /home/ixdire/.config/aria2/aria2.session || echo >> /home/ixdire/.config/aria2/aria2.session'
+ExecStart=/usr/bin/aria2c --conf-path=/home/ixdire/.config/aria2/aria2.conf
+ExecReload=/usr/bin/kill -HUP $MAINPID
+# Was "kill -s STOP", which only SUSPENDS aria2. It never terminated, so
+# save-session never ran and the resume list was always lost. SIGTERM lets
+# aria2 flush its session before exiting.
+ExecStop=/bin/kill -s TERM $MAINPID
+TimeoutStopSec=30
+RestartSec=1min
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

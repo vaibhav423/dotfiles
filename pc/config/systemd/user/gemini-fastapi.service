@@ -1,0 +1,19 @@
+[Unit]
+Description=Gemini-FastAPI OpenAI-Compatible Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ixdire/Water/crap/srcgit/gemini-fastapi-nativu
+ExecStart=/home/ixdire/grass/dotfiles/pc/scripts/start-gemini-fastapi.sh
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gemini-fastapi
+
+# Environment adjustments if needed
+Environment="PYTHONUNBUFFERED=1"
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,11 @@
+
+[Unit]
+Description=Run my script every 10 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=10min
+Unit=q.service
+
+[Install]
+WantedBy=timers.target

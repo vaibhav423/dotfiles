@@ -1,0 +1,9 @@
+
+[Install]
+WantedBy=default.target
+[Unit]
+Description=Run my script once
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -c "source ~/Water/crap/python/bin/activate && cd ~/Water/crap/main && python app.py"

@@ -20,7 +20,7 @@ link() {
 
 # --- ~/.config -----------------------------------------------------------------
 for name in foot gtk-3.0 gtk-4.0 hypr kitty matugen nvim ohmyposh qt6ct rofi \
-            swaync tmux tridactyl waybar waypaper wlogout xsettingsd yazi zshrc; do
+            swaync systemd tmux tridactyl waybar waypaper wlogout xsettingsd yazi zshrc; do
     link "$PC/config/$name" "$CFG/$name"
 done
 link "$PC/personal" "$CFG/personal"

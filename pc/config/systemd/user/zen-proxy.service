@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenCode Zen free-tier proxy (zen-proxy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ixdire/Water/crap/srcgit/zen-proxy
+ExecStart=/usr/bin/bun /home/ixdire/Water/crap/srcgit/zen-proxy/zen-proxy.mjs
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

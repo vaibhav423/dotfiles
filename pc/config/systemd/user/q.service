@@ -1,0 +1,6 @@
+[Unit]
+Description=Run my script
+[Service]
+ExecStart=/usr/bin/bash -c '/home/ixdire/Water/crap/centre-float.sh /usr/bin/firefox -P hminimal http://localhost:5000/chemistry/organic-chemistry?next=1'
+
+Type=simple
