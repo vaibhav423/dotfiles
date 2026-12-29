@@ -1,3 +1,6 @@
+-- https://github.com/MeanderingProgrammer/render-markdown.nvim
+-- https://github.com/AstroNvim/astrocommunity/tree/main/lua/astrocommunity/markdown-and-latex/render-markdown-nvim/init.lua
+-- { import = "astrocommunity.markdown-and-latex.render-markdown-nvim" },
 return {
   "MeanderingProgrammer/render-markdown.nvim",
   cmd = "RenderMarkdown",

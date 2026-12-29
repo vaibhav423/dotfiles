@@ -23,6 +23,11 @@ return {
       chat = {
         adapter = "gemini_local",
         model = "gemini-neon",
+        keymaps = {
+          clear = {
+            modes = { n = "gX" },
+          },
+        },
         slash_commands = {
           paste_image = {
             description = "Paste image from clipboard",
@@ -69,7 +74,20 @@ return {
       },
       inline = {
         adapter = "gemini_local",
-        model = "gemini-carbon",
+        model = "gemini-neon",
+      },
+      background = {
+        chat = {
+          callbacks = {
+            ["on_ready"] = {
+              actions = {},
+              enabled = false,
+            },
+          },
+          opts = {
+            enabled = false,
+          },
+        },
       },
     },
     display = {
@@ -139,7 +157,7 @@ return {
             },
             schema = {
               model = {
-                default = "gemini-carbon",
+                default = "gemini-helium",
               },
             },
           })
@@ -180,21 +198,6 @@ return {
           })
         end,
       },
-      -- acp = {
-      --   gemini_cli = function()
-      --     return require("codecompanion.adapters").extend("gemini_cli", {
-      --       commands = {
-      --         default = {
-      --           "gemini",
-      --           "--acp",
-      --         },
-      --       },
-      --       defaults = {
-      --         model = "auto-gemini-3",
-      --       },
-      --     })
-      --   end,
-      -- },
     },
   },
   config = function(_, opts)
@@ -211,41 +214,157 @@ return {
       orig_hide(winnr, bufnr, layout)
     end
 
-    -- Debug:save() only rewrites chat.messages, leaving a stale buffer and submit cursor behind
+    -- Debug window: keep pending buffer prompt visible, sync UI/builder/history on save, and never pop non-user replies
+    local cc_config = require("codecompanion.config")
+    local chat_cls = require("codecompanion.interactions.chat")
+    local parser = require("codecompanion.interactions.chat.parser")
+    local debug = require("codecompanion.interactions.chat.debug")
 
-    -- local debug = require("codecompanion.interactions.chat.debug")
-    -- local orig_save = debug.save
-    -- debug.save = function(self)
-    --   orig_save(self)
-    --   pcall(function()
-    --     local cc = require("codecompanion")
-    --     if cc.extensions and cc.extensions.history then
-    --       cc.extensions.history.save_chat(self.chat)
-    --     end
-    --   end)
-    --   if self.chat and self.chat.ui and self.chat.ui:is_visible() then
-    --     self.chat.ui:render(self.chat.buffer_context, self.chat.messages)
-    --     local header_row
-    --     pcall(function()
-    --       header_row = require("codecompanion.interactions.chat.parser").headers(self.chat)
-    --     end)
-    --     if header_row == nil then
-    --       local user_role = require("codecompanion.config").interactions.chat.roles.user
-    --       local lines = vim.api.nvim_buf_get_lines(self.chat.bufnr, 0, -1, false)
-    --       for i = #lines, 1, -1 do
-    --         if lines[i]:match("^##%s+" .. vim.pesc(user_role) .. "%s*$") then
-    --           header_row = i - 1
-    --           break
-    --         end
-    --       end
-    --     end
-    --     if header_row then
-    --       self.chat.header_line = header_row + 1
-    --     else
-    --       vim.notify("CodeCompanion debug save: could not locate last prompt", vim.log.levels.WARN)
-    --     end
-    --   end
-    -- end
+    local orig_chat_debug = chat_cls.debug
+    chat_cls.debug = function(self)
+      if vim.tbl_isempty(self.messages) then
+        local pending = parser.messages(self, self.header_line)
+        if not pending then
+          return orig_chat_debug(self)
+        end
+        return self.settings, self.messages
+      end
+      return orig_chat_debug(self)
+    end
+
+    local orig_debug_render = debug.render
+    debug.render = function(self)
+      local pending = self.chat and parser.messages(self.chat, self.chat.header_line)
+      local appended = false
+      if pending and pending.content and vim.trim(pending.content) ~= "" then
+        local last_vis
+        for i = #(self.chat.messages or {}), 1, -1 do
+          local m = self.chat.messages[i]
+          if m.role ~= cc_config.constants.SYSTEM_ROLE and not (m.opts and m.opts.visible == false) then
+            last_vis = m
+            break
+          end
+        end
+        if not (last_vis and last_vis.role == cc_config.constants.USER_ROLE and last_vis.content == pending.content) then
+          table.insert(self.chat.messages, { role = cc_config.constants.USER_ROLE, content = pending.content })
+          appended = true
+        end
+      end
+      local ok, res = pcall(orig_debug_render, self)
+      if appended then
+        table.remove(self.chat.messages)
+      end
+      if not ok then
+        error(res)
+      end
+      return res
+    end
+
+    local orig_save = debug.save
+    debug.save = function(self)
+      orig_save(self)
+      local chat = self.chat
+      if not chat then
+        return
+      end
+
+      local user_role_const = cc_config.constants.USER_ROLE
+      local sys_role_const = cc_config.constants.SYSTEM_ROLE
+
+      -- Persist gd edits to history before UI:render pops any trailing user prompt
+      pcall(function()
+        local cc = require("codecompanion")
+        if cc.extensions and cc.extensions.history then
+          cc.extensions.history.save_chat(chat)
+        end
+      end)
+
+      if chat.ui and chat.ui:is_visible() then
+        local last_vis_idx, last_vis_msg
+        local user_turns = 0
+        for i, m in ipairs(chat.messages or {}) do
+          if m.role ~= sys_role_const and not (m.opts and m.opts.visible == false) then
+            last_vis_idx, last_vis_msg = i, m
+            if m.role == user_role_const then
+              user_turns = user_turns + 1
+            end
+          end
+        end
+
+        -- UI:render always pops the last visible message assuming it's the unsent user prompt.
+        -- Only mutate chat.messages when the last visible message really IS a user prompt;
+        -- otherwise render a shallow copy with a trailing empty user prompt so LLM messages stay intact.
+        local render_msgs
+        if last_vis_msg and last_vis_msg.role == user_role_const then
+          render_msgs = chat.messages
+        else
+          render_msgs = vim.list_extend({}, chat.messages or {})
+          table.insert(render_msgs, { role = user_role_const, content = "" })
+        end
+
+        local nss = vim.api.nvim_get_namespaces()
+        for _, ns_name in ipairs({ "CodeCompanion-tokens", "CodeCompanion-virtual_text" }) do
+          if nss[ns_name] then
+            vim.api.nvim_buf_clear_namespace(chat.bufnr, nss[ns_name], 0, -1)
+          end
+        end
+
+        chat.ui:render(chat.buffer_context, render_msgs, { stop_context_insertion = true })
+
+        -- If trailing user prompt had invisible msgs after it, UI:render wouldn't have popped it
+        if last_vis_msg and last_vis_msg.role == user_role_const and chat.messages[last_vis_idx] == last_vis_msg then
+          table.remove(chat.messages, last_vis_idx)
+        end
+
+        if chat.parsers and chat.parsers.markdown then
+          pcall(function()
+            chat.parsers.markdown:parse({ 0, -1 })
+          end)
+        end
+
+        local header_row
+        pcall(function()
+          header_row = parser.headers(chat)
+        end)
+        if header_row == nil then
+          local user_hdr = cc_config.interactions.chat.roles.user
+          local lines = vim.api.nvim_buf_get_lines(chat.bufnr, 0, -1, false)
+          for i = #lines, 1, -1 do
+            if lines[i]:match("^##%s+" .. vim.pesc(user_hdr) .. "(%s|$)") then
+              header_row = i - 1
+              break
+            end
+          end
+        end
+
+        if header_row then
+          chat.header_line = header_row + 1
+        else
+          vim.notify("CodeCompanion debug save: could not locate last prompt", vim.log.levels.WARN)
+        end
+
+        chat.cycle = math.max(1, user_turns)
+        chat._last_role = user_role_const
+        chat.ui.last_role = user_role_const
+        chat._turn_in_progress = false
+        chat.status = ""
+        if chat.builder then
+          chat.builder:discard()
+          chat.builder.state = {
+            last_role = user_role_const,
+            block_type = nil,
+            current_section_start = nil,
+            current_header_line = header_row,
+          }
+        end
+        pcall(function()
+          chat:refresh_context()
+        end)
+        chat.ui:unlock_buf()
+        chat.ui.cursor.moved_by_user = false
+        chat.ui:follow()
+      end
+    end
 
 
     -- Keep OpenCode ACP sessions in their own project so they never mix with the TUI's sessions

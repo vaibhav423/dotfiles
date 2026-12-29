@@ -26,7 +26,7 @@ return {
         enabled = true,
         clear_in_insert_mode = false,
         download_remote_images = true,
-        filetypes = { "markdown", "vimwiki" }, -- markdown extensions (ie. quarto) can go here
+        filetypes = { "markdown", "vimwiki", "codecompanion" }, -- markdown extensions (ie. quarto) can go here
         processor = "magick_cli",
         only_render_image_at_cursor = true,
         only_render_image_at_cursor_mode="popup", --inline or popup
@@ -35,22 +35,55 @@ return {
           -- Hoist vault_root expansion: vim.fn.expand is called once at plugin
           -- load time instead of on every image render.
           local vault_root = vim.fn.expand("~/Water/Fire")
+
+          -- Strip an optional markdown "title" and decode %XX escapes. Keep the
+          -- path relative at this stage so vault-relative resolution still works.
+          local function clean_path(path)
+            path = path:gsub('%s+"[^"]*"%s*$', "")
+            return path:gsub("%%(%x%x)", function(hex)
+              return string.char(tonumber(hex, 16))
+            end)
+          end
+
+          local function readable(path)
+            local abs = path:sub(1, 1) == "~" and vim.fn.expand(path) or vim.fn.fnamemodify(path, ":p")
+            if vim.fn.filereadable(abs) == 1 then
+              return abs
+            end
+            return nil
+          end
+
           return function(document_path, image_path, fallback)
-          -- For Obsidian vaults, resolve paths from the vault root
+            local path = clean_path(image_path)
 
-          -- If the path is already absolute, use it as-is
-          if image_path:sub(1, 1) == "/" or image_path:sub(1, 1) == "~" then
+            -- Absolute paths were previously handed straight to the generic
+            -- fallback, which assumes a document-relative target and performs no
+            -- validation. Resolve them here instead.
+            if path:sub(1, 1) == "/" or path:sub(1, 1) == "~" then
+              return readable(path) or fallback(document_path, image_path)
+            end
+
+            -- Relative paths: vault root first (Obsidian-style), then the
+            -- document's directory, then cwd.
+            local doc_dir = ""
+            if document_path and document_path ~= "" then
+              doc_dir = vim.fn.fnamemodify(document_path, ":h")
+            end
+
+            local candidates = {
+              vault_root .. "/" .. path,
+              doc_dir ~= "" and (doc_dir .. "/" .. path) or nil,
+              vim.fn.getcwd() .. "/" .. path,
+            }
+
+            for _, candidate in ipairs(candidates) do
+              local resolved = readable(candidate)
+              if resolved then
+                return resolved
+              end
+            end
+
             return fallback(document_path, image_path)
-          end
-
-          -- Try resolving from vault root (Obsidian-style)
-          local vault_path = vault_root .. "/" .. image_path
-          if vim.fn.filereadable(vault_path) == 1 then
-            return vault_path
-          end
-
-          -- Fall back to default resolution (relative to document)
-          return fallback(document_path, image_path)
           end
         end)(),
 

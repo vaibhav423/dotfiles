@@ -121,7 +121,7 @@ def main():
         if success:
             # Generate the image path using the dynamically found relative directory
             imgpath = f"{rel_image_dir}/{timestamp}.png"
-            md_line = f"\n[{chapter_title}]({imgpath})[link]({url})\n"
+            md_line = f"\n![{chapter_title}]({imgpath})[link]({url})"
             logging.info(f"Writing to markdown file: {md_line.strip()}")
             
             with open(md_file, "a") as f:

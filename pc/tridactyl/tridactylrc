@@ -34,6 +34,10 @@ bind yp js -r md_yank.js
 bind qs source_quiet
 bind qw mktridactylrc -f
 bind gt fillcmdline gsmwin ,
+" tabopen completions with a forced order: ir = last visited, if = visit count
+" bind t composite set historysort frecency ; fillcmdline tabopen
+" bind ir composite set historysort recent ; fillcmdline tabopen
+" bind if composite set historysort frequency ; fillcmdline tabopen
 unbind m
 bindurl www.google.com gi composite focusinput -l ; text.end_of_line
 bindurl ^https://web.whatsapp.com f hint -c [tabindex]:not(.two)>div,a

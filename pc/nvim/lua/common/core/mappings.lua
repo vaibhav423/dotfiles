@@ -155,6 +155,9 @@ return {
     -- Selection encryption
     ["<Leader>xe"] = { ":<C-u>lua require('common.personal.encryption').encrypt_selection()<CR>", desc = "Encrypt selection" },
     ["<Leader>xd"] = { ":<C-u>lua require('common.personal.encryption').decrypt_selection()<CR>", desc = "Decrypt selection" },
+
+    -- Delete image files and lines in selection
+    ["<Leader>dd"] = { ":<C-u>lua require('common.personal.delete_image').delete_visual()<CR>", desc = "Delete images and lines in selection" },
   },
 
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gemini-FastAPI (Nativu5) with the account cookies kept outside the repo.
 set -euo pipefail
-export CONFIG_GEMINI__CHAT_MODE="temporary"
+
 cd /home/ixdire/Water/crap/srcgit/gemini-fastapi-nativu
 
 COOKIE_FILE="$HOME/.local/share/gemini/cookies.txt"

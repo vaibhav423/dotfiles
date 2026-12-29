@@ -27,6 +27,6 @@ return {
   },
 
   v = {
-
+    ["<Leader>ic"] = { ":<C-u>lua require('personal.collage').make_visual()<CR>", desc = "Make collage from selected images" },
   },
 }
